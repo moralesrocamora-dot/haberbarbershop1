@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Haber Barbershop - Reserva de Citas</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        :root {
+            --primary: #1e88e5;
+            --primary-dark: #1565c0;
+            --bg: #f5f5f5;
+            --card-bg: #ffffff;
+            --text-main: #333333;
+            --text-muted: #777777;
+            --error: #d32f2f;
+            --success: #2e7d32;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            font-family: system-ui, sans-serif;
+            background: var(--bg);
+            color: var(--text-main);
+        }
+
+        header {
+            background: linear-gradient(135deg, #1e88e5, #42a5f5);
+            color: white;
+            padding: 20px 30px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+        }
+
+        header h1 { margin: 0; font-size: 1.8rem; }
+        header p { margin: 5px 0 0; font-size: 0.95rem; }
+
+        main {
+            max-width: 1100px;
+            margin: 30px auto;
+            padding: 0 15px;
+            display: grid;
+            grid-template-columns: 1.1fr 0.9fr;
+            gap: 25px;
+        }
+
+        @media (max-width: 900px) {
+            main { grid-template-columns: 1fr; }
+        }
+
+        .card {
+            background: var(--card-bg);
+            border-radius: 12px;
+            padding: 20px 22px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+        }
+
+        .card h2 { margin-top: 0; font-size: 1.3rem; }
+        .card p { margin-top: 4px; color: var(--text-muted); font-size: 0.9rem; }
+
+        .form-group { margin-top: 15px; }
+        .form-group label {
+            display: block;
+            font-size: 0.9rem;
+            margin-bottom: 5px;
+            font-weight: 600;
+        }
+
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            padding: 9px 10px;
+            border-radius: 6px;
+            border: 1px solid #cccccc;
+            font-size: 0.95rem;
+            outline: none;
+        }
+
+        .inline-group {
+            display: flex;
+            gap: 12px;
+        }
+
+        button {
+            margin-top: 18px;
+            width: 100%;
+            padding: 11px;
+            border-radius: 7px;
+            border: none;
+            background: var(--primary);
+            color: white;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .message { margin-top: 12px; font-size: 0.9rem; }
+        .message.error { color: var(--error); }
+        .message.success { color: var(--success); }
+
+        .reservations-list {
+            list-style: none;
+            padding: 0;
+            margin-top: 10px;
+            max-height: 350px;
+            overflow-y: auto;
+        }
+
+        .reservations-list li {
+            padding: 9px 10px;
+            border-bottom: 1px solid #eeeeee;
+            font-size: 0.9rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .service { color: var(--text-muted); font-size: 0.8rem; }
+        .badge {
+            padding: 3px 7px;
+            border-radius: 999px;
+            font-size: 0.75rem;
+            background: rgba(30,136,229,0.08);
+            color: var(--primary-dark);
+        }
+
+        .btn-small {
+            padding: 5px 8px;
+            font-size: 0.75rem;
+            border-radius: 5px;
+            border: none;
+            cursor: pointer;
+            margin-left: 5px;
+        }
+
+        .btn-cancel { background: #d32f2f; color: white; }
+        .btn-edit { background: #1565c0; color: white; }
+
+        /* MODAL */
+        #modal {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: rgba(0,0,0,0.5);
+            display: none;
+            justify-content: center;
+            align-items: center;
+        }
+
+        #modalContent {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            width: 320px;
+        }
+
+        #modalContent h3 {
+            margin-top: 0;
+        }
+
+        #closeModal {
+            background: #777;
+            color: white;
+            margin-top: 10px;
+        }
+
+        #saveChanges {
+            background: #1e88e5;
+            color: white;
+            margin-top: 10px;
+        }
+
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>Haber Barbershop</h1>
+    <p>Reserva tu cita con intervalos de 30 minutos.</p>
+</header>
+
+<main>
+    <section class="card">
+        <h2>Reservar cita</h2>
+
+        <div class="form-group">
+            <label for="name">Nombre del cliente</label>
+            <input type="text" id="name" placeholder="Tu nombre">
+        </div>
+
+        <div class="form-group">
+            <label for="phone">Teléfono</label>
+            <input type="tel" id="phone" placeholder="Ej: 600123456">
+        </div>
+
+        <div class="inline-group">
+            <div class="form-group">
+                <label for="date">Día</label>
+                <input type="date" id="date">
+            </div>
+
+            <div class="form-group">
+                <label for="time">Hora</label>
+                <select id="time"></select>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label for="service">Servicio</label>
+            <select id="service">
+                <option value="Corte fade - 5€">Corte fade - 5€</option>
+                <option value="Corte fade + cejas - 6€">Corte fade + cejas - 6€</option>
+                <option value="Corte fade + barba - 8€">Corte fade + barba - 8€</option>
+                <option value="Mechas - 20€">Mechas - 20€</option>
+                <option value="Mechas con fade y cejas - 25€">Mechas con fade y cejas - 25€</option>
+                <option value="Tinte entero - 25€">Tinte entero - 25€</option>
+            </select>
+        </div>
+
+        <button id="reserveBtn">Confirmar reserva</button>
+        <div id="message" class="message"></div>
+    </section>
+
+    <section class="card">
+        <h2>Citas reservadas</h2>
+        <ul id="reservationsList" class="reservations-list"></ul>
+        <div id="noReservations" class="no-reservations">No hay reservas todavía.</div>
+    </section>
+</main>
+
+<!-- MODAL PARA EDITAR -->
+<div id="modal">
+    <div id="modalContent">
+        <h3>Modificar cita</h3>
+
+        <label>Nueva fecha:</label>
+        <input type="date" id="editDate">
+
+        <label>Nueva hora:</label>
+        <select id="editTime"></select>
+
+        <button id="saveChanges">Guardar cambios</button>
+        <button id="closeModal">Cancelar</button>
+    </div>
+</div>
+
+<script>
+    let editingIndex = null;
+
+    function getReservations() {
+        return JSON.parse(localStorage.getItem("hb_reservations")) || [];
+    }
+
+    function saveReservations(res) {
+        localStorage.setItem("hb_reservations", JSON.stringify(res));
+    }
+
+    function generateTimesForDay(dateStr, targetSelect) {
+        const select = targetSelect;
+        select.innerHTML = "";
+
+        if (!dateStr) return;
+
+        const date = new Date(dateStr);
+        const day = date.getDay();
+
+        let ranges = [];
+
+        if (day >= 1 && day <= 5) {
+            ranges = [["16:30", "18:30"]];
+        } else if (day === 6) {
+            ranges = [["11:30", "13:30"], ["17:00", "19:30"]];
+        } else {
+            return;
+        }
+
+        ranges.forEach(([start, end]) => {
+            let [h, m] = start.split(":").map(Number);
+            const [endH, endM] = end.split(":").map(Number);
+
+            while (h < endH || (h === endH && m <= endM)) {
+                const hh = h.toString().padStart(2, "0");
+                const mm = m.toString().padStart(2, "0");
+                const opt = document.createElement("option");
+                opt.value = `${hh}:${mm}`;
+                opt.textContent = `${hh}:${mm}`;
+                select.appendChild(opt);
+
+                m += 30;
+                if (m >= 60) { m = 0; h++; }
+            }
+        });
+
+        updateTimeAvailability(dateStr, select);
+    }
+
+    function isAvailable(date, time, ignoreIndex = null) {
+        const reservations = getReservations();
+        const start = new Date(date + "T" + time);
+        const end = new Date(start.getTime() + 30 * 60000);
+
+        return !reservations.some((r, i) => {
+            if (i === ignoreIndex) return false;
+            const rStart = new Date(r.date + "T" + r.time);
+            const rEnd = new Date(rStart.getTime() + 30 * 60000);
+            return (start < rEnd && end > rStart);
+        });
+    }
+
+    function updateTimeAvailability(date, select, ignoreIndex = null) {
+        const reservations = getReservations();
+
+        Array.from(select.options).forEach(opt => {
+            const time = opt.value;
+            const start = new Date(date + "T" + time);
+            const end = new Date(start.getTime() + 30 * 60000);
+
+            const busy = reservations.some((r, i) => {
+                if (i === ignoreIndex) return false;
+                const rStart = new Date(r.date + "T" + r.time);
+                const rEnd = new Date(rStart.getTime() + 30 * 60000);
+                return (start < rEnd && end > rStart);
+            });
+
+            if (busy) {
+                opt.disabled = true;
+                opt.style.color = "#d32f2f";
+            } else {
+                opt.disabled = false;
+                opt.style.color = "black";
+            }
+        });
+    }
+
+    function displayReservations() {
+        const list = document.getElementById("reservationsList");
+        const noRes = document.getElementById("noReservations");
+        list.innerHTML = "";
+
+        const reservations = getReservations();
+
+        if (reservations.length === 0) {
+            noRes.style.display = "block";
+            return;
+        }
+
+        noRes.style.display = "none";
+
+        reservations.forEach((r, index) => {
+            const li = document.createElement("li");
+
+            li.innerHTML = `
+                <div>${r.date} - ${r.time} <span class="service">${r.service}</span></div>
+                <div>
+                    <span class="badge">${r.name}</span>
+                    <button class="btn-small btn-edit" onclick="openEdit(${index})">Modificar</button>
+                    <button class="btn-small btn-cancel" onclick="cancelReservation(${index})">Cancelar</button>
+                </div>
+            `;
+
+            list.appendChild(li);
+        });
+    }
+
+    function cancelReservation(index) {
+        const res = getReservations();
+        res.splice(index, 1);
+        saveReservations(res);
+        displayReservations();
+    }
+
+    function openEdit(index) {
+        editingIndex = index;
+        const res = getReservations()[index];
+
+        document.getElementById("modal").style.display = "flex";
+
+        document.getElementById("editDate").value = res.date;
+
+        generateTimesForDay(res.date, document.getElementById("editTime"));
+        document.getElementById("editTime").value = res.time;
+
+        updateTimeAvailability(res.date, document.getElementById("editTime"), index);
+    }
+
+    document.getElementById("closeModal").onclick = () => {
+        document.getElementById("modal").style.display = "none";
+    };
+
+    document.getElementById("editDate").addEventListener("change", e => {
+        generateTimesForDay(e.target.value, document.getElementById("editTime"));
+        updateTimeAvailability(e.target.value, document.getElementById("editTime"), editingIndex);
+    });
+
+    document.getElementById("saveChanges").onclick = () => {
+        const newDate = document.getElementById("editDate").value;
+        const newTime = document.getElementById("editTime").value;
+
+        if (!isAvailable(newDate, newTime, editingIndex)) {
+            alert("Ese horario está ocupado.");
+            return;
+        }
+
+        const res = getReservations();
+        res[editingIndex].date = newDate;
+        res[editingIndex].time = newTime;
+
+        saveReservations(res);
+        displayReservations();
+
+        document.getElementById("modal").style.display = "none";
+    };
+
+    document.getElementById("date").addEventListener("change", e => {
+        generateTimesForDay(e.target.value, document.getElementById("time"));
+    });
+
+    document.getElementById("reserveBtn").addEventListener("click", () => {
+        const name = document.getElementById("name").value.trim();
+        const phone = document.getElementById("phone").value.trim();
+        const date = document.getElementById("date").value;
+        const time = document.getElementById("time").value;
+        const service = document.getElementById("service").value;
+        const msg = document.getElementById("message");
+
+        if (!name || !phone || !date || !time) {
+            msg.textContent = "Rellena todos los campos.";
+            msg.className = "message error";
+            return;
+        }
+
+        if (!isAvailable(date, time)) {
+            msg.textContent = "Ese horario ya está ocupado.";
+            msg.className = "message error";
+            return;
+        }
+
+        const reservations = getReservations();
+        reservations.push({ name, phone, date, time, service });
+        saveReservations(reservations);
+
+        msg.textContent = "Reserva confirmada.";
+        msg.className = "message success";
+
+        displayReservations();
+        generateTimesForDay(date, document.getElementById("time"));
+    });
+
+    displayReservations();
+</script>
+
+</body>
+</html>
